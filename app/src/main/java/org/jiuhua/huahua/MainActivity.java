@@ -19,6 +19,7 @@ import android.util.AtomicFile;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
@@ -71,6 +72,8 @@ public class MainActivity extends Activity {
         WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setAllowContentAccess(false);
+        // Android 10 到 12 要明講，畫面才會跟著手機切換深色；13 起自動
+        if (Build.VERSION.SDK_INT >= 29 && Build.VERSION.SDK_INT < 33) web.getSettings().setForceDark(WebSettings.FORCE_DARK_AUTO);
         web.addJavascriptInterface(new Shell(), "Shell");
         web.setWebViewClient(new WebViewClient() {
             @Override

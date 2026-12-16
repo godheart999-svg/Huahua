@@ -68,3 +68,19 @@ jobs:
         with:
           name: shots-${{ matrix.api }}
           path: shots
+  publish:
+    needs: emulator
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # 只用來更新 apk 分支
+    steps:
+      - uses: actions/download-artifact@v4
+      - name: 測試通過才更新 apk 分支
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir out && mv huahua-apk/app-debug.apk out/huahua.apk && mv shots-30 out/android-11 && mv shots-35 out/android-15
+          cd out && sha256sum huahua.apk > huahua.apk.sha256 && echo "由 ${GITHUB_SHA} 編譯，模擬器測試通過。測試中的原型。" > README.md
+          git init -q -b apk && git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm "APK ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" apk

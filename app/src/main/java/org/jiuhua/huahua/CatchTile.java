@@ -1,5 +1,6 @@
 package org.jiuhua.huahua;
 
+import android.annotation.SuppressLint;
 import android.app.PendingIntent;
 import android.content.Intent;
 import android.os.Build;
@@ -18,6 +19,7 @@ public class CatchTile extends TileService {
 
     @Override
     @SuppressWarnings("deprecation")
+    @SuppressLint("StartActivityAndCollapseDeprecated")   // 舊寫法只用在 Android 13 以下
     public void onClick() {
         Intent i = new Intent(this, MainActivity.class).setAction(MainActivity.CATCH).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         if (Build.VERSION.SDK_INT >= 34) {
