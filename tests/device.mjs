@@ -21,7 +21,8 @@ const state = async () => JSON.parse(await js("Shell.load()")), body = () => js(
 const press = t => js(`(()=>{const b=[...document.querySelectorAll("button")].find(b=>b.textContent===${J(t)});if(!b)throw Error("沒有按鈕 "+${J(t)});b.click();return true})()`);
 const type = (id, v) => js(`(()=>{const e=document.getElementById(${J(id)});e.value=${J(v)};e.dispatchEvent(new Event("input"));e.dispatchEvent(new Event("change"));return true})()`);
 const focus = () => sh("dumpsys window | grep mCurrentFocus").replace(/\s+/g, " ");
-const open = async () => { sh(`am start -n ${ACT}`); if (!await until(async () => focus().includes(PKG) && (await body()))) throw Error("開不起來：" + focus()); };
+const open = async () => { for (let k = 0; k < 6; k++) { sh(`am start -n ${ACT}`); if (await until(async () => focus().includes(PKG) && (await body()), 8000)) return; } throw Error("開不起來：" + focus()); };
+const away = async () => { const v = await until(() => { const f = focus(); return /\//.test(f) && !f.includes(PKG); }, 30000); await sleep(1500); return v; };  // 等對方的畫面真的開好
 const tile = () => { sh("cmd statusbar expand-settings"); return sleep(1500).then(() => sh("cmd statusbar click-tile " + TILE)); };
 async function step(name, f) { try { await f(); } catch (e) { ok(false, name, e.message); } }
 
@@ -35,19 +36,19 @@ await step("開啟", async () => { await open(); ok((await body()).includes("今
 await step("設定", async () => { await press("設定"); await js(`[...document.querySelectorAll("button")].find(b=>b.textContent.startsWith("喬治")).click()`); await type("link", "https://example.com/c/george"); await press("返回");
   await js(`[...document.querySelectorAll("button")].find(b=>b.textContent.startsWith("米妮")).click()`); await type("link", "https://example.com/c/minnie"); ok((await state()).mates.filter(m => m.link).length === 2, "記住兩位夥伴的對話連結"); ok(Array.isArray(JSON.parse(await js("Shell.apps()"))), "列得出手機上的 App"); await press("返回"); await press("返回"); });
 await step("交棒", async () => { await press("開始一件事"); await type("goal", "寫招生貼文"); await press("喬治"); await press("米妮"); await press("喬治"); await press("開始接力"); shot("2_第一棒"); await press("交給喬治");
-  ok(await until(() => front() !== PKG), "交棒後離開花花，打開對話連結", "目前在 " + front()); await sleep(1500); shot("3_打開連結"); console.log("     打開的是", front()); });
+  ok(await away(), "交棒後離開花花，打開對話連結", "目前在 " + front()); await sleep(1500); shot("3_打開連結"); console.log("     打開的是", front()); });
 await step("下拉面板", async () => { await open(); let good = 0; const log = [];
   for (let k = 0; k < 8; k++) {   // 連續交棒，確認內容每次都還在剪貼簿
-    if (k) { await press("再交給喬治一次"); await until(() => front() !== PKG); await sleep(k * 300); await open(); }
+    if (k) { await press("再交給喬治一次"); await away(); await sleep(k * 300); await open(); }
     const t0 = Date.now(); let c; do { c = await js("Shell.paste()"); if (!c) await sleep(250); } while (!c && Date.now() - t0 < 5000);
     if (c.includes("寫招生貼文")) good++; log.push(`${Date.now() - t0}ms/${c.length}字`); }
   console.log("     剪貼簿", log.join(" ")); ok(good === 8, "連續交棒 8 次，內容都在剪貼簿", `只有 ${good} 次`);
   await js(`Shell.copy("喬治的初稿")`); sh("cmd statusbar add-tile " + TILE); sh("input keyevent 3"); await sleep(1500); await tile();
-  const s = await until(async () => { const s = await state(); return s.runs[0].at === 1 && s; }); ok(s && s.runs[0].legs[0].out === "喬治的初稿", "下拉面板點接棒，收下回答"); ok(await until(() => front() !== PKG), "接著自動打開下一位的對話", "目前在 " + front()); ok(!!(await state()).runs[0].legs[1].sentAt, "下一棒已交出"); });
+  const s = await until(async () => { const s = await state(); return s.runs[0].at === 1 && s; }); ok(s && s.runs[0].legs[0].out === "喬治的初稿", "下拉面板點接棒，收下回答"); ok(await away(), "接著自動打開下一位的對話", "目前在 " + front()); ok(!!(await state()).runs[0].legs[1].sentAt, "下一棒已交出"); });
 await step("分享", async () => { sh(`am start -a android.intent.action.SEND -t text/plain -n ${ACT} --es android.intent.extra.TEXT '米妮潤飾版'`); ok(await until(async () => (await state()).runs[0].at === 2), "從分享接回第二棒"); await sleep(800); shot("4_第三棒"); });
-await step("長文", async () => { await press("交給喬治"); await until(() => front() !== PKG); await open(); const long = "開頭" + "長".repeat(5000) + "結尾"; await js(`Shell.copy("開頭"+"長".repeat(5000)+"結尾")`); await press("接回喬治的回答"); ok((await state()).runs[0].legs[2].out === long, "5,000 字長文頭尾完整"); });
+await step("長文", async () => { await press("交給喬治"); await away(); await open(); const long = "開頭" + "長".repeat(5000) + "結尾"; await js(`Shell.copy("開頭"+"長".repeat(5000)+"結尾")`); await press("接回喬治的回答"); ok((await state()).runs[0].legs[2].out === long, "5,000 字長文頭尾完整"); });
 await step("重開", async () => { sh("am force-stop " + PKG); await open(); ok((await state()).runs[0].at === 3 && (await body()).includes("寫招生貼文"), "強制關閉後重開，資料還在"); });
 await step("鍵盤與深色", async () => { sh("cmd uimode night yes"); await sleep(2500); await open(); shot("5_深色"); ok(await js(`getComputedStyle(document.body).backgroundColor==="rgb(14, 27, 43)"`), "跟著手機切換深色"); sh("cmd uimode night no"); await sleep(2000); });
-await step("返回鍵", async () => { await open(); await press("設定"); sh("input keyevent 4"); ok(await until(async () => (await body()).includes("繼續接力")), "返回鍵回到首頁"); sh("input keyevent 4"); ok(await until(() => front() !== PKG), "首頁再按返回會離開"); });
+await step("返回鍵", async () => { await open(); await press("設定"); sh("input keyevent 4"); ok(await until(async () => (await body()).includes("繼續接力")), "返回鍵回到首頁"); sh("input keyevent 4"); ok(await away(), "首頁再按返回會離開"); });
 const crash = sh("logcat -d -b crash | grep -A12 " + PKG + " || true"); ok(!crash, "沒有當機", crash);
 const bad = results.filter(r => !r[0]).length; console.log(`\n${results.length - bad}/${results.length} 通過`); process.exit(bad ? 1 : 0);
