@@ -26,6 +26,9 @@ const tile = () => { sh("cmd statusbar expand-settings"); return sleep(1500).the
 async function step(name, f) { try { await f(); } catch (e) { ok(false, name, e.message); } }
 
 console.log("Android", sh("getprop ro.build.version.release"), "SDK", sh("getprop ro.build.version.sdk"), sh("dumpsys webviewupdate | grep 'Current WebView'"));
+// 模擬器自己的桌面常因太慢跳出「沒有回應」，會搶走焦點，讓剪貼簿讀不到
+sh("settings put global hide_error_dialogs 1"); sh("am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true"); sh("input keyevent 3");
+await until(() => /launcher/i.test(focus()) && !/Not Responding/.test(focus()), 60000); await sleep(5000); console.log("     起始畫面", focus());
 adb("install", "-r", apk); sh("input keyevent 82"); sh("logcat -c");
 const perms = sh(`dumpsys package ${PKG}`); ok(!/android\.permission\.INTERNET/.test(perms), "沒有網路權限");
 await step("開啟", async () => { await open(); ok((await body()).includes("今天要完成什麼"), "安裝後能開啟"); shot("1_首頁"); });
