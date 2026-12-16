@@ -20,7 +20,7 @@ async function js(expr) {                       // 透過 WebView 的偵錯接�
 const state = async () => JSON.parse(await js("Shell.load()")), body = () => js("document.body.innerText");
 const press = t => js(`(()=>{const b=[...document.querySelectorAll("button")].find(b=>b.textContent===${J(t)});if(!b)throw Error("沒有按鈕 "+${J(t)});b.click();return true})()`);
 const type = (id, v) => js(`(()=>{const e=document.getElementById(${J(id)});e.value=${J(v)};e.dispatchEvent(new Event("input"));e.dispatchEvent(new Event("change"));return true})()`);
-const open = async () => { sh(`am start -W -n ${ACT}`); await until(async () => front() === PKG && (await body())); };
+const open = async () => { sh(`am start -W -n ${ACT}`); await until(async () => front() === PKG && (await js("document.hasFocus()")) && (await body())); };  // 有焦點才讀得到剪貼簿
 const tile = () => { sh("cmd statusbar expand-settings"); return sleep(1500).then(() => sh("cmd statusbar click-tile " + TILE)); };
 async function step(name, f) { try { await f(); } catch (e) { ok(false, name, e.message); } }
 
