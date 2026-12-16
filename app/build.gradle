@@ -1,0 +1,31 @@
+plugins { id "com.android.application" }
+
+def key = System.getenv("HUAHUA_KEYSTORE")
+
+android {
+    namespace "org.jiuhua.huahua"
+    compileSdk 35
+    defaultConfig {
+        applicationId "org.jiuhua.huahua"
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName "0.1"
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    // 有固定簽章才能直接更新；沒有時用每次不同的測試簽章
+    if (key) {
+        signingConfigs {
+            own {
+                storeFile file(key)
+                storePassword System.getenv("HUAHUA_PASSWORD")
+                keyAlias "huahua"
+                keyPassword System.getenv("HUAHUA_PASSWORD")
+            }
+        }
+        buildTypes.debug.signingConfig signingConfigs.own
+    }
+}
