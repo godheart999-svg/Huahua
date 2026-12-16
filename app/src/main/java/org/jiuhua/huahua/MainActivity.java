@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.ResolveInfo;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.drawable.Icon;
@@ -19,7 +20,6 @@ import android.util.AtomicFile;
 import android.view.WindowInsets;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
-import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
@@ -72,8 +72,6 @@ public class MainActivity extends Activity {
         WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setAllowContentAccess(false);
-        // Android 10 到 12 要明講，畫面才會跟著手機切換深色；13 起自動
-        if (Build.VERSION.SDK_INT >= 29 && Build.VERSION.SDK_INT < 33) web.getSettings().setForceDark(WebSettings.FORCE_DARK_AUTO);
         web.addJavascriptInterface(new Shell(), "Shell");
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -239,6 +237,12 @@ public class MainActivity extends Activity {
             } catch (RuntimeException e) {
                 return false;
             }
+        }
+
+        /** 舊版 WebView 不會跟著手機切換深色，所以直接告訴畫面。 */
+        @JavascriptInterface
+        public boolean dark() {
+            return (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         }
 
         @JavascriptInterface

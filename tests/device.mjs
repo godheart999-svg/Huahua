@@ -37,7 +37,7 @@ await step("下拉面板", async () => { await open(); ok((await js("Shell.paste
 await step("分享", async () => { sh(`am start -W -a android.intent.action.SEND -t text/plain -n ${ACT} --es android.intent.extra.TEXT '米妮潤飾版'`); ok(await until(async () => (await state()).runs[0].at === 2), "從分享接回第二棒"); await sleep(800); shot("4_第三棒"); });
 await step("長文", async () => { await press("交給喬治"); await until(() => front() !== PKG); await open(); const long = "開頭" + "長".repeat(5000) + "結尾"; await js(`Shell.copy("開頭"+"長".repeat(5000)+"結尾")`); await press("接回喬治的回答"); ok((await state()).runs[0].legs[2].out === long, "5,000 字長文頭尾完整"); });
 await step("重開", async () => { sh("am force-stop " + PKG); await open(); ok((await state()).runs[0].at === 3 && (await body()).includes("寫招生貼文"), "強制關閉後重開，資料還在"); });
-await step("鍵盤與深色", async () => { sh("cmd uimode night yes"); await sleep(2500); await open(); shot("5_深色"); ok(await js(`matchMedia("(prefers-color-scheme: dark)").matches`), "跟著手機切換深色"); sh("cmd uimode night no"); await sleep(2000); });
+await step("鍵盤與深色", async () => { sh("cmd uimode night yes"); await sleep(2500); await open(); shot("5_深色"); ok(await js(`getComputedStyle(document.body).backgroundColor==="rgb(14, 27, 43)"`), "跟著手機切換深色"); sh("cmd uimode night no"); await sleep(2000); });
 await step("返回鍵", async () => { await open(); await press("設定"); sh("input keyevent 4"); ok(await until(async () => (await body()).includes("繼續接力")), "返回鍵回到首頁"); sh("input keyevent 4"); ok(await until(() => front() !== PKG), "首頁再按返回會離開"); });
 const crash = sh("logcat -d -b crash | grep -A12 " + PKG + " || true"); ok(!crash, "沒有當機", crash);
 const bad = results.filter(r => !r[0]).length; console.log(`\n${results.length - bad}/${results.length} 通過`); process.exit(bad ? 1 : 0);

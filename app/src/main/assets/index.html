@@ -130,6 +130,7 @@ function valid(d){return d&&d.v===1&&d.rules&&typeof d.rules.text==="string"&&Ar
 /* Android 外殼會呼叫這些 */
 window.Huahua={arrive,back(){const up={new:"home",run:"home",past:"home",set:"home",mate:"set"}[view];up?go(up):shell.close()},told(t,b){note=t;bad=!!b;draw()},
  restored(t){try{const d=JSON.parse(t);if(!valid(d))throw 0;S=d;save();go("home");note="已還原。";bad=false;draw()}catch{note="這個檔案不是花花的備份，沒有更動任何內容。";bad=true;draw()}}};
+if(shell.dark)document.documentElement.dataset.theme=shell.dark()?"dark":"light";
 const old=shell.load();if(old){try{const d=JSON.parse(old);if(!valid(d))throw 0;S=d}catch{shell.save(old,"broken");note="上次的資料讀不出來，已另外保留一份。";bad=true}}
 draw();
 }</script></body></html>
